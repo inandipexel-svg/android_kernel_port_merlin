@@ -3,6 +3,16 @@
 #ifndef __SOC_MEDIATEK_MTK_MMSYS_H
 #define __SOC_MEDIATEK_MTK_MMSYS_H
 
+#include <linux/build_bug.h>
+
+#define MMSYS_RST_NR(bank, bit) (((bank) * 32) + (bit))
+#define MMSYS_ROUTE(from, fsid, to, tsid, reg_addr, reg_mask, selection) \
+	{ DDP_COMPONENT_##from##fsid, DDP_COMPONENT_##to##tsid, reg_addr, reg_mask, \
+	  (__BUILD_BUG_ON_ZERO_MSG((reg_mask) == 0, "Invalid MMSYS mask") + \
+	   __BUILD_BUG_ON_ZERO_MSG(~(reg_mask) & (selection), \
+				   #selection " does not fit in " #reg_mask) + \
+	   (selection)) }
+
 #define DISP_REG_CONFIG_DISP_OVL0_MOUT_EN	0x040
 #define DISP_REG_CONFIG_DISP_OVL1_MOUT_EN	0x044
 #define DISP_REG_CONFIG_DISP_OD_MOUT_EN		0x048
@@ -91,6 +101,7 @@ struct mtk_mmsys_driver_data {
 	const struct mtk_mmsys_routes *routes;
 	const unsigned int num_routes;
 	const u16 sw0_rst_offset;
+	const u8 *rst_tb;
 	const u32 num_resets;
 	const bool is_vppsys;
 };
