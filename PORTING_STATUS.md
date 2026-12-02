@@ -114,3 +114,14 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - Added `MTK_SCPD_BYPASS_INIT_ON` so selected MT6768 domains preserve the firmware-established state at provider registration. MD1 is also marked always-on because the vendor implementation has modem-specific operations not yet represented by the generic provider. No unverified external-buck isolation sequence was added.
 - Commits: MT6768 domain table `43a0dfd1f1c28ec5f4faf45f2133cfb67a43a482`; power binding `74d9f764e0c41f5ddacf4d0b3d64d88fd9454e59`; generic domain support `7a38721766538cf4b6b5424e51564cf24ec58a3b`; core registration `6dbbb65c250bf0d4e99ab5bb29a16e7f02e5991f`.
 - **Validation gap:** this is a source-level port only. No compile, devicetree schema check, or hardware power-cycle testing has been run. Domain behavior remains dependent on correct SPM/INFRA/SMI regmap nodes and the domain clock phandles in the final DTS. MD1 does not yet implement the vendor modem-specific power callbacks.
+
+
+## MT6768 APMIXEDSYS provider (read-only PLLs)
+
+- Added `drivers/clk/mediatek/clk-mt6768-apmixedsys.c` and registered it in the MT6768 clock Makefile.
+- The PLL register offsets, power registers, PCW/post-divider registers, integer/fractional widths, and enable bits use the MT6768 hardware data from the MediaTek 6.6 device-modules source and the matching modern MT6768 clock description.
+- Added per-PLL `ops` selection to the generic target PLL registration helper. MT6768 PLL entries use a read-only operations table (`is_prepared`, `prepare`, `unprepare`, `recalc_rate`) and deliberately omit `round_rate`/`set_rate`. This exposes the firmware-programmed PLL rates without allowing the unverified frequency tables to reprogram CPU, CCI or GPU clocks.
+- Registered the ten PLL clocks and the ten APMIXED 26 MHz gates. The provider does not execute the extra global PLL handoff writes present in the 7.4 reference driver.
+- Source checks: all ten APMIXED PLL IDs resolve in the imported MT6768 binding; the read-only operations table contains no `set_rate`; the provider object is present in the target Makefile.
+- Commits: per-PLL operations support `4f76e6dad1c687f252fdbb50ab46d5674f767cff`; APMIXEDSYS driver `3155e5ec47a79b390ea1b1f78a384f4aa89ab158`; Makefile `c574994a844c5f9f9dee6088faad772da7b0ce62`.
+- **Validation gap:** no compile or runtime clock measurement has been run. PLL PCW layout and tuner control have been checked against MT6768 sources, but must still be verified on hardware. Runtime rate changes are intentionally unavailable until safe OPP/frequency tables are sourced and checked.
