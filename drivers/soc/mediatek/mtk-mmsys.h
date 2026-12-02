@@ -8,10 +8,8 @@
 #define MMSYS_RST_NR(bank, bit) (((bank) * 32) + (bit))
 #define MMSYS_ROUTE(from, fsid, to, tsid, reg_addr, reg_mask, selection) \
 	{ DDP_COMPONENT_##from##fsid, DDP_COMPONENT_##to##tsid, reg_addr, reg_mask, \
-	  (__BUILD_BUG_ON_ZERO_MSG((reg_mask) == 0, "Invalid MMSYS mask") + \
-	   __BUILD_BUG_ON_ZERO_MSG(~(reg_mask) & (selection), \
-				   #selection " does not fit in " #reg_mask) + \
-	   (selection)) }
+	  (BUILD_BUG_ON_ZERO((reg_mask) == 0) + \
+	   BUILD_BUG_ON_ZERO((~(reg_mask) & (selection)) != 0) + (selection)) }
 
 #define DISP_REG_CONFIG_DISP_OVL0_MOUT_EN	0x040
 #define DISP_REG_CONFIG_DISP_OVL1_MOUT_EN	0x044
