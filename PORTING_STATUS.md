@@ -103,3 +103,14 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - **APMIXEDSYS is intentionally not registered yet.** The available newer MT6768 PLL driver includes divider frequency tables explicitly labelled as educated guesses, and the target 6.6 PLL helper has an older data/API shape. APLL/ARMPLL/CCIPLL/MAINPLL/MFGPLL/MSDCPLL parameters must be validated against hardware/source data before enabling rate-setting operations.
 - Consequently, the clock port remains incomplete: topckgen muxes have unresolved PLL parents until a safe APMIXEDSYS provider is added. The board DTS and its clock phandles are also not yet integrated.
 - Relevant commits: TOPCKGEN `78ad52082b178a5ca7d43a8aae498d77d45f0fb4`; INFRACFG `19094255a340ebf7e8a739334062f89090d4f61c`; clock IDs `3639d1064f640df40fe1ed9c399df7a7018e97e1`; reset IDs `e5eec1084a49a97c7834bbf1659a674c204a0dd5`; Kconfig `f49ac4841a9e4b0b9ad61e6e7ea42975ef088278`; Makefile `d87fbad5e16a3d19afc41bc77fa61979438ec080`.
+
+
+## MT6768 generic power-domain integration
+
+- Added the modern 11-domain binding `include/dt-bindings/power/mediatek,mt6768-power-controller.h`, matching the IDs consumed by the current MT6768 DT description. This is intentionally distinct from the older Motorola 13-domain `mt6768-power.h` numbering.
+- Added `drivers/pmdomain/mediatek/mt6768-pm-domains.h` and registered `mediatek,mt6768-power-controller` in the target generic `mtk-pm-domains.c` driver.
+- Ported the MT6768 MTCMOS status masks, control offsets, SRAM power-down/ack masks, and multistep INFRA/SMI bus-protection masks from the MediaTek 6.6 device-modules MT6768 table. The modern ID mapping follows the Linux DT domain hierarchy: MD1, CONN, MM, MFG, ISP, MFG_CORE0, MFG_CORE1, MFG_ASYNC, CAM, VENC and VDEC.
+- Extended generic bus-protection metadata with an optional enable-register offset and readback/retry sequence. Existing SoCs leave this field zero and retain their original behavior; MT6768 uses its exact EN/STA register pairs.
+- Added `MTK_SCPD_BYPASS_INIT_ON` so selected MT6768 domains preserve the firmware-established state at provider registration. MD1 is also marked always-on because the vendor implementation has modem-specific operations not yet represented by the generic provider. No unverified external-buck isolation sequence was added.
+- Commits: MT6768 domain table `43a0dfd1f1c28ec5f4faf45f2133cfb67a43a482`; power binding `74d9f764e0c41f5ddacf4d0b3d64d88fd9454e59`; generic domain support `7a38721766538cf4b6b5424e51564cf24ec58a3b`; core registration `6dbbb65c250bf0d4e99ab5bb29a16e7f02e5991f`.
+- **Validation gap:** this is a source-level port only. No compile, devicetree schema check, or hardware power-cycle testing has been run. Domain behavior remains dependent on correct SPM/INFRA/SMI regmap nodes and the domain clock phandles in the final DTS. MD1 does not yet implement the vendor modem-specific power callbacks.
