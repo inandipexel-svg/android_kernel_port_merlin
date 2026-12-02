@@ -17,6 +17,7 @@
 #include <linux/soc/mediatek/infracfg.h>
 
 #include "mt6795-pm-domains.h"
+#include "mt6768-pm-domains.h"
 #include "mt8167-pm-domains.h"
 #include "mt8173-pm-domains.h"
 #include "mt8183-pm-domains.h"
@@ -124,14 +125,41 @@ static int _scpsys_bus_protect_enable(const struct scpsys_bus_prot_data *bpd, st
 
 	for (i = 0; i < SPM_MAX_BUS_PROT_DATA; i++) {
 		u32 val, mask = bpd[i].bus_prot_mask;
+		int retry;
 
 		if (!mask)
 			break;
 
 		if (bpd[i].bus_prot_reg_update)
-			regmap_set_bits(regmap, bpd[i].bus_prot_set, mask);
+			ret = regmap_set_bits(regmap, bpd[i].bus_prot_set, mask);
 		else
-			regmap_write(regmap, bpd[i].bus_prot_set, mask);
+			ret = regmap_write(regmap, bpd[i].bus_prot_set, mask);
+		if (ret)
+			return ret;
+
+		/*
+		 * MT6768 requires the enable-register write to be reflected
+		 * before the protection status is considered valid. Retry
+		 * this readback as the MediaTek 6.6 implementation does.
+		 */
+		if (bpd[i].bus_prot_en) {
+			for (retry = 0; retry < 11; retry++) {
+				ret = regmap_read(regmap, bpd[i].bus_prot_en, &val);
+				if (ret)
+					return ret;
+				if ((val & mask) == mask)
+					break;
+
+				if (bpd[i].bus_prot_reg_update)
+					ret = regmap_set_bits(regmap, bpd[i].bus_prot_set, mask);
+				else
+					ret = regmap_write(regmap, bpd[i].bus_prot_set, mask);
+				if (ret)
+					return ret;
+			}
+			if (retry == 11)
+				return -EIO;
+		}
 
 		ret = regmap_read_poll_timeout(regmap, bpd[i].bus_prot_sta,
 					       val, (val & mask) == mask,
@@ -432,16 +460,21 @@ generic_pm_domain *scpsys_add_one_domain(struct scpsys *scpsys, struct device_no
 		if (scpsys_domain_is_on(pd))
 			dev_warn(scpsys->dev,
 				 "%pOF: A default off power domain has been ON\n", node);
+	} else if (MTK_SCPD_CAPS(pd, MTK_SCPD_BYPASS_INIT_ON)) {
+		/*
+		 * Preserve the firmware-established power state for domains
+		 * that must not be force-enabled during probe.
+		 */
 	} else {
 		ret = scpsys_power_on(&pd->genpd);
 		if (ret < 0) {
 			dev_err(scpsys->dev, "%pOF: failed to power on domain: %d\n", node, ret);
 			goto err_put_subsys_clocks;
 		}
-
-		if (MTK_SCPD_CAPS(pd, MTK_SCPD_ALWAYS_ON))
-			pd->genpd.flags |= GENPD_FLAG_ALWAYS_ON;
 	}
+
+	if (MTK_SCPD_CAPS(pd, MTK_SCPD_ALWAYS_ON))
+		pd->genpd.flags |= GENPD_FLAG_ALWAYS_ON;
 
 	if (scpsys->domains[id]) {
 		ret = -EINVAL;
@@ -463,6 +496,8 @@ generic_pm_domain *scpsys_add_one_domain(struct scpsys *scpsys, struct device_no
 
 	if (MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF))
 		pm_genpd_init(&pd->genpd, NULL, true);
+	else if (MTK_SCPD_CAPS(pd, MTK_SCPD_BYPASS_INIT_ON))
+		pm_genpd_init(&pd->genpd, NULL, !scpsys_domain_is_on(pd));
 	else
 		pm_genpd_init(&pd->genpd, NULL, false);
 
@@ -598,6 +633,10 @@ static const struct of_device_id scpsys_of_match[] = {
 	{
 		.compatible = "mediatek,mt8195-power-controller",
 		.data = &mt8195_scpsys_data,
+	},
+	{
+		.compatible = "mediatek,mt6768-power-controller",
+		.data = &mt6768_scpsys_data,
 	},
 	{ }
 };
