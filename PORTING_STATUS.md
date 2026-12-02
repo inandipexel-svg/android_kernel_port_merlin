@@ -61,3 +61,10 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - Imported `include/dt-bindings/iio/mt635x-auxadc.h` from Astralis because the MT6768 SoC DTS includes it and the target 6.6 tree did not contain this binding.
 - Commit: `6cdadecc7db6d3464b7e7a8eace8732c390cbf52`.
 - This resolves a DTS preprocessing dependency only; it does not add the MT6358 PMIC/IIO driver or validate the SoC DTS.
+
+
+## Clock and MMC API audit (next porting blockers)
+
+- Astralis has a complete MT6768 CCF source at `drivers/clk/mediatek/clk-mt6768.c` plus `clk-mt6768-pg.c/.h`. This is a useful hardware register/clock-tree reference, but it is not drop-in compatible with the target 6.6 clock framework: the 4.19 source uses `struct clk_onecell_data`, `of_clk_add_provider()` and older `mtk_clk_register_*()` signatures, while the target uses `struct clk_hw_onecell_data`, `of_clk_add_hw_provider()` and device-aware registration APIs. Port the provider interfaces and each clock domain deliberately; do not bulk-copy the 4.19 clock file.
+- The target 6.6 `drivers/mmc/host/mtk-sd.c` has no MT6768 compatible entry. Astralis' vendor MMC subtree depends on legacy `drivers/misc/mediatek` include paths and vendor integration. The MMC path therefore needs an explicit 6.6-compatible MT6768 implementation/configuration rather than simply enabling the generic driver or copying the vendor subtree.
+- The missing `mt635x-auxadc.h` include used by the MT6768 SoC DTS has now been imported; PMIC/IIO driver support and the rest of the DTS dependencies remain outstanding.
