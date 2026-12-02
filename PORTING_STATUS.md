@@ -69,3 +69,25 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - **MMC compatible added:** `drivers/mmc/host/mtk-sd.c` now matches `mediatek,mt6768-mmc` and reuses the target 6.6 MT6779 compatibility profile. This profile is grounded in Astralis' MT6768 `mtk-sd.c`, where the MT6768-specific structure has the same `clk_div_bits`, pad-tune register, async FIFO, data-tuning, busy-check, stop-clock-fix, RX-enhance and 64 GB capability values. The 6.6-only `recheck_sdio_irq` setting remains `false`, matching the target's MT6779 profile. Commit: `bd92816c462bc41772c552e015dcefac5ca91275`.
 - **Not yet validated:** the target still has no Merlin/MT6768 DTS or board defconfig, and no compile/device test has been run. The MMC compatible match is only useful once the eventual DTS node uses this binding and its clocks, resets, pinctrl and regulators are correctly wired.
 - The missing `mt635x-auxadc.h` include used by the MT6768 SoC DTS has now been imported; PMIC/IIO driver support and the rest of the DTS dependencies remain outstanding.
+
+
+## Follow-up subsystem and builder audit
+
+### Subsystems with an existing compatible fallback
+
+- **System timer:** Astralis' MT6768 DTS lists `mediatek,mt6768-timer` followed by `mediatek,mt6765-timer`. The target 6.6 `timer-mediatek.c` registers the `mediatek,mt6765-timer` fallback, so no duplicate MT6768 alias was added. The DT clock provider and timer node still need end-to-end validation.
+- **Watchdog/toprgu:** Astralis' MT6768 DTS lists `mediatek,mt6768-wdt` and the fallback `mediatek,mt6589-wdt`. The target 6.6 watchdog driver already matches `mediatek,mt6589-wdt`; no speculative profile was added. Its target reset-controller integration and DTS resources still need validation.
+- **PMIC child:** the target already contains MT6358 MFD and regulator support. This does not by itself provide the MT6768 PMIC wrapper master required to communicate with that PMIC.
+
+### Subsystems requiring an MT6768-specific port
+
+- **PMIC wrapper:** Astralis uses `mediatek,mt6768-pwrap` around an MT6358 PMIC. The target wrapper driver has MT6765/MT6779 master profiles but no MT6768 match. The legacy MT6768 wrapper HAL has a distinct register layout and initialization path (including SI sample control and additional WACS/P2P/MD32 paths); it is not safe to alias the MT6765 or MT6779 profile. A dedicated 6.6 master profile and initialization path are required.
+- **IOMMU/M4U:** Astralis' SoC DTS exposes legacy nodes with `mediatek,iommu_v0` and `mediatek,m4u`. The target's upstream `mtk_iommu` driver has no MT6768 data or compatible entry and is designed around different platform data. The larb topology, port mapping and register generation must be identified before adding a binding; no MT6779 alias was added.
+- **Power domains:** neither target `mtk-scpsys.c` nor `mtk-pm-domains.c` has MT6768 data. Astralis' `clk-mt6768-pg.c` contains vendor-specific MTCMOS and bus-protection sequences, so it cannot be represented by blindly reusing another SoC's genpd table. This remains a separate port.
+- **Clock tree:** still the largest SoC-level blocker. The MT6768 4.19 provider must be split/adapted to 6.6 CCF interfaces and the target's provider/reset model. No bulk-copy or unsupported compatibility alias has been made.
+
+### Builder compatibility gate
+
+- The existing builder branch `inandipexel-svg/kernel_builder_mt6768:bore/v7.1` is still configured for the 4.19 Astralis source: its `config-ksun.env` points to `Astralis_kernel_xiaomi_mt6768:main` and uses `vendor/mt6768_defconfig` plus a `vendor/merlin.config` fragment.
+- That profile cannot be used to build this 6.6 port. A separate 6.6 builder configuration/branch must point to `inandipexel-svg/android_kernel_port_merlin:port/debug` and use a new 6.6 Merlin defconfig after the SoC DT and required driver groundwork exists.
+- No builder workflow has been dispatched. No compile or device validation has been performed.
