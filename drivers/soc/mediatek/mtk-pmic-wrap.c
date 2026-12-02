@@ -84,6 +84,7 @@
 #define PWRAP_CAP_WDT_SRC1	BIT(4)
 #define PWRAP_CAP_ARB		BIT(5)
 #define PWRAP_CAP_ARB_MT8186	BIT(8)
+#define PWRAP_CAP_NO_SIDLY	BIT(9)
 
 /* defines for slave device wrapper registers */
 enum dew_regs {
@@ -1315,6 +1316,7 @@ enum pmic_type {
 enum pwrap_type {
 	PWRAP_MT2701,
 	PWRAP_MT6765,
+	PWRAP_MT6768,
 	PWRAP_MT6779,
 	PWRAP_MT6795,
 	PWRAP_MT6797,
@@ -1737,6 +1739,11 @@ static void pwrap_init_chip_select_ext(struct pmic_wrapper *wrp, u8 hext_write,
 static int pwrap_common_init_reg_clock(struct pmic_wrapper *wrp)
 {
 	switch (wrp->master->type) {
+	case PWRAP_MT6768:
+		pwrap_writel(wrp, 0x8, PWRAP_RDDMY);
+		pwrap_write(wrp, wrp->slave->dew_regs[PWRAP_DEW_RDDMY_NO], 0x8);
+		pwrap_init_chip_select_ext(wrp, 0x88, 0x55, 3, 0);
+		break;
 	case PWRAP_MT6795:
 		if (wrp->slave->type == PMIC_MT6331) {
 			const u32 *dew_regs = wrp->slave->dew_regs;
@@ -2093,8 +2100,9 @@ static int pwrap_init(struct pmic_wrapper *wrp)
 	if (ret)
 		return ret;
 
-	if (HAS_CAP(wrp->slave->caps, PWRAP_SLV_CAP_SPI)) {
-		/* Setup serial input delay */
+	if (HAS_CAP(wrp->slave->caps, PWRAP_SLV_CAP_SPI) &&
+	    !HAS_CAP(wrp->master->caps, PWRAP_CAP_NO_SIDLY)) {
+		/* Setup serial input delay (not present in MT6768 wrapper map) */
 		ret = pwrap_init_sidly(wrp);
 		if (ret)
 			return ret;
@@ -2448,9 +2456,30 @@ static struct pmic_wrapper_type pwrap_mt8186 = {
 	.init_soc_specific = NULL,
 };
 
+/*
+ * MT6768 uses the same wrapper register layout and arbitration/init-done
+ * model as MT8186 in the MediaTek 6.6 and upstream MT6768 implementations.
+ * Its register map does not expose the generic SIDLY field, so preserve the
+ * firmware-programmed sampling delay instead of writing through offset 0.
+ */
+static const struct pmic_wrapper_type pwrap_mt6768 = {
+	.regs = mt8186_regs,
+	.type = PWRAP_MT6768,
+	.arb_en_all = 0xfb27f,
+	.int_en_all = 0xfffffffe,
+	.int1_en_all = 0x000017ff,
+	.spi_w = PWRAP_MAN_CMD_SPI_WRITE,
+	.wdt_src = PWRAP_WDT_SRC_MASK_ALL,
+	.caps = PWRAP_CAP_INT1_EN | PWRAP_CAP_ARB_MT8186 |
+		PWRAP_CAP_NO_SIDLY | PWRAP_CAP_WDT_SRC1,
+	.init_reg_clock = pwrap_common_init_reg_clock,
+	.init_soc_specific = NULL,
+};
+
 static const struct of_device_id of_pwrap_match_tbl[] = {
 	{ .compatible = "mediatek,mt2701-pwrap", .data = &pwrap_mt2701 },
 	{ .compatible = "mediatek,mt6765-pwrap", .data = &pwrap_mt6765 },
+	{ .compatible = "mediatek,mt6768-pwrap", .data = &pwrap_mt6768 },
 	{ .compatible = "mediatek,mt6779-pwrap", .data = &pwrap_mt6779 },
 	{ .compatible = "mediatek,mt6795-pwrap", .data = &pwrap_mt6795 },
 	{ .compatible = "mediatek,mt6797-pwrap", .data = &pwrap_mt6797 },
