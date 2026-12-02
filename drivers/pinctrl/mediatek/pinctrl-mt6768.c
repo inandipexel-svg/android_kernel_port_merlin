@@ -66,6 +66,7 @@ static struct platform_driver mt6768_pinctrl_driver = {
 	.driver = {
 		.name = "mt6768-pinctrl",
 		.of_match_table = mt6768_pinctrl_of_match,
+		.pm = &mtk_paris_pinctrl_pm_ops,
 	},
 	.probe = mtk_paris_pinctrl_probe,
 };
