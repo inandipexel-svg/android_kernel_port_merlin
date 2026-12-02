@@ -54,3 +54,10 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - Added `mtk_paris_pinctrl_pm_ops` to the MT6768 platform driver, matching the Linux 6.6 MT8183 Paris driver pattern so EINT suspend/resume callbacks are wired when the controller is active.
 - Commit: `f0b175b8966945c34b3ab60b15ee6b8e5db2f207`.
 - This is source integration only; no compile or device validation has been run.
+
+
+### MT635x AUXADC binding dependency
+
+- Imported `include/dt-bindings/iio/mt635x-auxadc.h` from Astralis because the MT6768 SoC DTS includes it and the target 6.6 tree did not contain this binding.
+- Commit: `6cdadecc7db6d3464b7e7a8eace8732c390cbf52`.
+- This resolves a DTS preprocessing dependency only; it does not add the MT6358 PMIC/IIO driver or validate the SoC DTS.
