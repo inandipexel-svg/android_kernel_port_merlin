@@ -24,6 +24,17 @@ The target branch's current `Makefile` reports Linux **6.6.141**. Its first pare
 7. Astralis' `mt6768.dts` also includes `dt-bindings/iio/mt635x-auxadc.h`, but that file was not found at the expected path in Astralis during this pass. Resolve its actual origin before trying to compile the imported DTS.
 8. The Android HALs are userspace components and are not kernel drivers. Their compatibility must be handled separately against the target Android vendor image and kernel UAPI; they must not be copied into the kernel tree as if they were drivers.
 
+## Work committed on `port/debug`
+
+### MT6768 pinctrl groundwork
+
+- Added the MT6768 pin description/register tables from Astralis as `drivers/pinctrl/mediatek/pinctrl-mtk-mt6768.h`.
+- Added a Linux 6.6-style platform driver in `drivers/pinctrl/mediatek/pinctrl-mt6768.c`, using the target tree's Paris pinctrl probe contract and match-data flow.
+- Added `CONFIG_PINCTRL_MT6768` and the corresponding Kbuild object entry.
+- The driver declares the nine register windows in the order GPIO, IOCFG_LT, IOCFG_LM, IOCFG_LB, IOCFG_BL, IOCFG_RM, IOCFG_RB, IOCFG_RT and IOCFG_TL.
+- **Not yet runtime-integrated:** Astralis' MT6768 DTS uses the legacy `reg_bases` phandle property. Linux 6.6's Paris probe maps named platform resources via `reg-names`; the DTS node must be converted to matching `reg`/`reg-names` resources before this driver can bind successfully.
+- The pinctrl code has not yet been compiled. Treat this as a source-port step, not a validated driver.
+
 ## Porting order
 
 - Establish the target boot/build contract and device-specific defconfig.
@@ -35,4 +46,4 @@ The target branch's current `Makefile` reports Linux **6.6.141**. Its first pare
 
 ## Safety of changes
 
-Initial changes are limited to this audit document and eight DT-binding headers copied from Astralis `main`. No DTS, Kconfig, Makefiles or drivers have been ported yet. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
+The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integration are committed. The pinctrl port is not compile-validated, and the MT6768 DTS/SoC clock, PMIC, power-domain and vendor-driver integration remain incomplete. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
