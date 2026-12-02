@@ -17,10 +17,16 @@ Date: 2026-12-02
 
 The target is a generic Android Common 6.6 tree, not a populated MT6768 device kernel. Its `arch/arm64/boot/dts/mediatek` directory contains upstream-supported platforms, but no MT6768 or Merlin board DTS. Its `drivers/misc` directory has no `mediatek` vendor subtree. The existing `drivers/soc/mediatek` content is the generic upstream driver set and does not constitute the MT6768 vendor BSP.
 
+Subsystem checks confirm that the target does not yet have the device-specific MT6768 implementations found in Astralis:
+- Clocks: target `drivers/clk/mediatek` has only generic `clk-mtk` framework files; Astralis has `clk-mt6768.c`, `clk-mt6768-pg.c`, clock-check/debug support and legacy clock-manager code.
+- Pin control: target lacks `pinctrl-mt6768.c` and `pinctrl-mtk-mt6768.h`; Astralis has both.
+- MMC: target has no `drivers/mmc/host/mediatek` subtree; Astralis has its MediaTek host/RPMB integration.
+- Vendor BSP: Astralis has the large `drivers/misc/mediatek` subtree containing platform-specific power, thermal, connectivity, camera, display, audio, sensor, IOMMU/M4U and other support.
+
 Astralis contains the MT6768 vendor BSP under `drivers/misc/mediatek`, plus Merlin-specific device material:
 - `arch/arm64/boot/dts/mediatek/merlin.dts`
 - `arch/arm64/boot/dts/mediatek/merlin/cust.dtsi`
-- MT6768 common DTS and board support files
+- `arch/arm64/boot/dts/mediatek/mt6768.dts` and MT6768 common DTS support
 - `arch/arm64/configs/vendor/mt6768_defconfig`
 - `arch/arm64/configs/vendor/merlin.config`
 
@@ -50,5 +56,6 @@ The workflow's push-trigger branch list does not include `port/debug`. A manual 
 - Repository/branch identity: verified.
 - Kernel versions: verified (target 6.6.141; reference 4.19.325).
 - Missing target device BSP/DTS: verified.
+- Missing target MT6768 clock, pinctrl and MMC host device-specific support: verified.
 - Builder currently targets 4.19: verified.
 - No device-driver source has yet been transplanted. This document records the initial findings, not a completed port.
