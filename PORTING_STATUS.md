@@ -125,3 +125,15 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - Source checks: all ten APMIXED PLL IDs resolve in the imported MT6768 binding; the read-only operations table contains no `set_rate`; the provider object is present in the target Makefile.
 - Commits: per-PLL operations support `4f76e6dad1c687f252fdbb50ab46d5674f767cff`; APMIXEDSYS driver `3155e5ec47a79b390ea1b1f78a384f4aa89ab158`; Makefile `c574994a844c5f9f9dee6088faad772da7b0ce62`.
 - **Validation gap:** no compile or runtime clock measurement has been run. PLL PCW layout and tuner control have been checked against MT6768 sources, but must still be verified on hardware. Runtime rate changes are intentionally unavailable until safe OPP/frequency tables are sourced and checked.
+
+
+## MT6768 PMIC wrapper integration
+
+- Added `PWRAP_MT6768` and the `mediatek,mt6768-pwrap` match in `drivers/soc/mediatek/mtk-pmic-wrap.c`.
+- The MT6768 descriptor follows the current Linux MT6768 implementation: it uses the `mt8186_regs` register layout, arbitration mask `0xfb27f`, INT0 mask `0xfffffffe`, INT1 mask `0x17ff`, and the MT8186 init-done capability (bit 22). This is corroborated by both the MT6768 mainline tree and the Motorola Linux 6.6 MediaTek driver data. The older Astralis 4.19 wrapper map is a different register layout and was deliberately not copied.
+- Added MT6768 common clock initialization (RDDMY 8; PMIC DEW RDDMY 8; chip-select high/low extension values 0x88/0x55/3/0).
+- The target 6.6 `mt8186_regs` table did not map two registers used by its own generic initialization path: `PWRAP_HIPRIO_ARB_EN` and `PWRAP_STAUPD_PRD`. Added their MT6768/MT8186 offsets (0x6c and 0x3c; the latter aliases STAUPD_CTRL). Without these mappings the generic init would write through an unmapped index (offset zero).
+- Added `PWRAP_CAP_NO_SIDLY` for MT6768. The modern MT6768/MT8186 register table has no `PWRAP_SIDLY` entry; the generic 4-value SIDLY routine would otherwise write to its default zero offset (MUX_SEL). MT6768 preserves the sampling-delay state established by firmware instead of corrupting MUX_SEL. This behavior must still be checked on a cold boot.
+- The Merlin DT includes `mt6358.dtsi` under the PWRAP node, providing the MT6358 PMIC child and AUXADC/regulator nodes. PWRAP runtime initialization and PMIC communication have not been tested.
+- Commits: MT6768 type/profile and match `a8fe1081a2ae26e338910736fa675585dc15a628`; remove unsupported SIDLY/WDT1 capability `68c7fd769c97d78d4f4a6723e41687b225347221`; MT8186/MT6768 register map aliases `66d971312007696ef02220379d847122933b7b5d` and follow-up map placement/correction `da7ba7b934c1bbac71652d1099ff3b97f278624d`.
+- **Validation gap:** no compile or hardware test has been performed. The generic SPI reset sequence and dual-I/O initialization still require device validation; PMIC security/cipher remains disabled, matching the upstream MT6358 capability profile.
