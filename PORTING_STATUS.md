@@ -91,3 +91,15 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - The existing builder branch `inandipexel-svg/kernel_builder_mt6768:bore/v7.1` is still configured for the 4.19 Astralis source: its `config-ksun.env` points to `Astralis_kernel_xiaomi_mt6768:main` and uses `vendor/mt6768_defconfig` plus a `vendor/merlin.config` fragment.
 - That profile cannot be used to build this 6.6 port. A separate 6.6 builder configuration/branch must point to `inandipexel-svg/android_kernel_port_merlin:port/debug` and use a new 6.6 Merlin defconfig after the SoC DT and required driver groundwork exists.
 - No builder workflow has been dispatched. No compile or device validation has been performed.
+
+
+## MT6768 clock provider integration
+
+- Added `include/dt-bindings/clock/mediatek,mt6768-clock.h` and the MT6768 reset binding `include/dt-bindings/reset/mediatek,mt6768-resets.h`. These are separate modern bindings; the legacy `mt6768-clk.h` has not been overwritten.
+- Added the 6.6-compatible TOPCKGEN driver in `drivers/clk/mediatek/clk-mt6768-topckgen.c`. The target 6.6 CCF already provides its required fixed/factor/mux/composite/gate helpers, the MFG mux notifier API, and the matching `mtk_clk_desc` callback fields.
+- Added the 6.6-compatible INFRACFG-AO driver in `drivers/clk/mediatek/clk-mt6768-infracfg.c`. The target 6.6 reset controller exposes `mtk_register_reset_controller_with_dev()`, and the new reset binding supplies its MT6768 index map.
+- Registered both objects under the new `CONFIG_COMMON_CLK_MT6768` option in the MediaTek clock Kconfig/Makefile.
+- Source reference: `mt6768-mainline/linux` `cleanup` branch. These two providers were checked against the target 6.6 CCF structures/functions before integration; they have **not** been compiled or run.
+- **APMIXEDSYS is intentionally not registered yet.** The available newer MT6768 PLL driver includes divider frequency tables explicitly labelled as educated guesses, and the target 6.6 PLL helper has an older data/API shape. APLL/ARMPLL/CCIPLL/MAINPLL/MFGPLL/MSDCPLL parameters must be validated against hardware/source data before enabling rate-setting operations.
+- Consequently, the clock port remains incomplete: topckgen muxes have unresolved PLL parents until a safe APMIXEDSYS provider is added. The board DTS and its clock phandles are also not yet integrated.
+- Relevant commits: TOPCKGEN `78ad52082b178a5ca7d43a8aae498d77d45f0fb4`; INFRACFG `19094255a340ebf7e8a739334062f89090d4f61c`; clock IDs `3639d1064f640df40fe1ed9c399df7a7018e97e1`; reset IDs `e5eec1084a49a97c7834bbf1659a674c204a0dd5`; Kconfig `f49ac4841a9e4b0b9ad61e6e7ea42975ef088278`; Makefile `d87fbad5e16a3d19afc41bc77fa61979438ec080`.
