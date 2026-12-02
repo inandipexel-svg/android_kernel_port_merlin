@@ -337,7 +337,8 @@ struct clk_hw *mtk_clk_register_pll(const struct mtk_pll_data *data,
 	if (!pll)
 		return ERR_PTR(-ENOMEM);
 
-	hw = mtk_clk_register_pll_ops(pll, data, base, &mtk_pll_ops);
+	hw = mtk_clk_register_pll_ops(pll, data, base,
+				      data->ops ? data->ops : &mtk_pll_ops);
 	if (IS_ERR(hw))
 		kfree(pll);
 
