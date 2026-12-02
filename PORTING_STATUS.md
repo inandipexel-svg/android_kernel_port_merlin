@@ -137,3 +137,12 @@ The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integ
 - The Merlin DT includes `mt6358.dtsi` under the PWRAP node, providing the MT6358 PMIC child and AUXADC/regulator nodes. PWRAP runtime initialization and PMIC communication have not been tested.
 - Commits: MT6768 type/profile and match `a8fe1081a2ae26e338910736fa675585dc15a628`; remove unsupported SIDLY/WDT1 capability `68c7fd769c97d78d4f4a6723e41687b225347221`; MT8186/MT6768 register map aliases `66d971312007696ef02220379d847122933b7b5d` and follow-up map placement/correction `da7ba7b934c1bbac71652d1099ff3b97f278624d`.
 - **Validation gap:** no compile or hardware test has been performed. The generic SPI reset sequence and dual-I/O initialization still require device validation; PMIC security/cipher remains disabled, matching the upstream MT6358 capability profile.
+
+
+## MT6768 M4U and SMI integration
+
+- Added `M4U_MT6768`, `mt6768_data`, and the `mediatek,mt6768-m4u` match to the target 6.6 `drivers/iommu/mtk_iommu.c`. The platform data matches the MT6768 mainline description: 2-bit sub-communication ID, out-of-order writes and write throttling, shared page table, 35-bit page-table address support, Gen1 invalidation selector, one enabled bank, the 4 GiB single IOVA region and the four-entry linear community/sub-community mapping.
+- Added the MT6768 SMI LARB profile and `mediatek,mt6768-smi-larb` match, plus the common Gen2/GALS profile and `mediatek,mt6768-smi-common` match in `drivers/memory/mtk-smi.c`. The common bus selection is LARB1 and LARB4, matching the modern MT6768 platform source.
+- The SoC DTS already supplies the M4U node, its five LARB phandles, LARB IDs 0–4, the SMI common phandle and IOMMU consumer port IDs. These now have matching driver data and bindings.
+- Relevant commits: M4U `1128beef4a10cdd8a180aea6103948b8bca47fc3`; SMI `3fc7fe0ffb1189b7c19bcb7108947ed252a2ef81`.
+- **Validation gap:** no compile, IOMMU DMA test or camera/display/video exercise has run. The M4U/SMI runtime relationship also depends on target configuration enabling `CONFIG_MTK_IOMMU`, `CONFIG_MTK_SMI`, `CONFIG_IOMMU_DMA` and the relevant media drivers. The generic M4U and SMI profiles are based on the modern MT6768 upstream implementation; actual DMA mappings and faults remain to be tested.
