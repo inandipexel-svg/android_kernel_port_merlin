@@ -1,0 +1,36 @@
+# Merlin Linux 6.6 Port — Initial Audit
+
+## Repositories and fixed references
+
+- Target: `inandipexel-svg/android_kernel_port_merlin`
+- Working branch: `port/debug`
+- Target branch base: `android15-6.6-lts`
+- Source of Merlin-specific reference material: `inandipexel-svg/Astralis_kernel_xiaomi_mt6768`, branch `main`
+- Target branch initial commit: `d721dcfff85370489f3e088eb006b7dc35b781db`
+- Astralis reference HEAD at audit time: `f4bdab455b4349abf984f24d436d051e7e05e76b`
+
+## Important version provenance
+
+The target branch's current `Makefile` reports Linux **6.6.141**. Its first parent, `f34e376a02300cb877fb9432cdde17ef0667fb94`, reports **6.6.56**. The current branch tip is a merge of `android15-6.6-lts` with Android common, so the working tree is no longer a pristine 6.6.56 snapshot. Keep this distinction explicit in future commits and build metadata.
+
+## Initial compatibility findings
+
+1. The target tree has the generic upstream MediaTek framework, including generic MediaTek clock, pinctrl, SoC, thermal, DRM and ASoC directories.
+2. The target does **not** currently contain Astralis' vendor `drivers/misc/mediatek` tree.
+3. The target's upstream `arch/arm64/boot/dts/mediatek` directory does not contain Merlin/MT6768 board files. Its Makefile has no Merlin DTB entry; no Merlin defconfig is present under `arch/arm64/configs`.
+4. The generic target MediaTek clock and pinctrl Makefiles do not list MT6768-specific implementations. Generic subsystem presence must not be mistaken for MT6768 hardware support.
+5. Astralis contains Merlin-specific board data in `arch/arm64/boot/dts/mediatek/merlin.dts` and `arch/arm64/boot/dts/mediatek/merlin/cust.dtsi`. The board overlay references Xiaomi/MTK nodes and peripherals including display, touch, NFC, fingerprint, charging, PMIC, GPIO and connectivity.
+6. The Android HALs are userspace components and are not kernel drivers. Their compatibility must be handled separately against the target Android vendor image and kernel UAPI; they must not be copied into the kernel tree as if they were drivers.
+
+## Porting order
+
+- Establish the target boot/build contract and device-specific defconfig.
+- Map the MT6768 SoC foundation: DTSI, clocks, pinctrl, interrupt controller, regulators/PMIC, power domains, thermal, watchdog, timers and reserved memory.
+- Port and adapt required MediaTek vendor subsystems from Astralis, resolving Linux 6.6 API changes rather than bulk-copying the 4.19 tree.
+- Add Merlin board DTS and peripheral configuration only after the underlying bindings/drivers exist.
+- Integrate display/touch/camera/audio/storage/connectivity/charging and Android vendor interfaces in dependency order.
+- Add reproducible build configuration and run compile validation before any device flash testing.
+
+## Safety of changes
+
+This is an inventory document only. No kernel source files, DTS, Kconfig, Makefiles or drivers have been changed by this audit. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
