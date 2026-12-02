@@ -218,6 +218,13 @@ config COMMON_CLK_MT6768
 	help
 	  This driver supports MediaTek MT6768 topckgen and infracfg clocks.
 
+config COMMON_CLK_MT6768_MMSYS
+	tristate "Clock driver for MediaTek MT6768 MMSYS"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MT6768 multimedia subsystem clocks.
+
 config COMMON_CLK_MT6779
 	tristate "Clock driver for MediaTek MT6779"
 	depends on (ARCH_MEDIATEK && ARM64) || COMPILE_TEST
