@@ -2471,7 +2471,7 @@ static const struct pmic_wrapper_type pwrap_mt6768 = {
 	.spi_w = PWRAP_MAN_CMD_SPI_WRITE,
 	.wdt_src = PWRAP_WDT_SRC_MASK_ALL,
 	.caps = PWRAP_CAP_INT1_EN | PWRAP_CAP_ARB_MT8186 |
-		PWRAP_CAP_NO_SIDLY | PWRAP_CAP_WDT_SRC1,
+		PWRAP_CAP_NO_SIDLY,
 	.init_reg_clock = pwrap_common_init_reg_clock,
 	.init_soc_specific = NULL,
 };
