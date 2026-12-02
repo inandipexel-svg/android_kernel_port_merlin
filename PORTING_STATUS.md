@@ -47,3 +47,10 @@ The target branch's current `Makefile` reports Linux **6.6.141**. Its first pare
 ## Safety of changes
 
 The initial DT-binding groundwork and MT6768 pinctrl driver/Kconfig/Kbuild integration are committed. The pinctrl port is not compile-validated, and the MT6768 DTS/SoC clock, PMIC, power-domain and vendor-driver integration remain incomplete. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
+
+
+### MT6768 pinctrl PM integration
+
+- Added `mtk_paris_pinctrl_pm_ops` to the MT6768 platform driver, matching the Linux 6.6 MT8183 Paris driver pattern so EINT suspend/resume callbacks are wired when the controller is active.
+- Commit: `f0b175b8966945c34b3ab60b15ee6b8e5db2f207`.
+- This is source integration only; no compile or device validation has been run.
