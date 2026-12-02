@@ -11,6 +11,8 @@
 /* can't set MTK_SCPD_KEEP_DEFAULT_OFF at the same time */
 #define MTK_SCPD_ALWAYS_ON		BIT(5)
 #define MTK_SCPD_EXT_BUCK_ISO		BIT(6)
+/* Preserve firmware-established domain state during genpd registration. */
+#define MTK_SCPD_BYPASS_INIT_ON		BIT(7)
 #define MTK_SCPD_CAPS(_scpd, _x)	((_scpd)->data->caps & (_x))
 
 #define SPM_VDE_PWR_CON			0x0210
@@ -66,10 +68,16 @@
 				INFRA_TOPAXI_PROTECTEN,		\
 				INFRA_TOPAXI_PROTECTSTA1)
 
+#define BUS_PROT_WR_IGN_EN(_mask, _set, _clr, _en, _sta) \
+	{ .bus_prot_mask = (_mask), .bus_prot_set = (_set), \
+	  .bus_prot_clr = (_clr), .bus_prot_en = (_en), \
+	  .bus_prot_sta = (_sta), .ignore_clr_ack = true }
+
 struct scpsys_bus_prot_data {
 	u32 bus_prot_mask;
 	u32 bus_prot_set;
 	u32 bus_prot_clr;
+	u32 bus_prot_en;
 	u32 bus_prot_sta;
 	bool bus_prot_reg_update;
 	bool ignore_clr_ack;
