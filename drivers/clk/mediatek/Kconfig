@@ -225,6 +225,48 @@ config COMMON_CLK_MT6768_MMSYS
 	help
 	  This driver supports MT6768 multimedia subsystem clocks.
 
+config COMMON_CLK_MT6768_AUDIOSYS
+	tristate "Clock driver for MediaTek MT6768 audiosys"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 audiosys clocks.
+
+config COMMON_CLK_MT6768_CAMSYS
+	tristate "Clock driver for MediaTek MT6768 camsys"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 camsys clocks.
+
+config COMMON_CLK_MT6768_IMGSYS
+	tristate "Clock driver for MediaTek MT6768 imgsys"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 imgsys clocks.
+
+config COMMON_CLK_MT6768_MCUCFG
+	tristate "Clock driver for MediaTek MT6768 mcucfg"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 mcucfg clocks.
+
+config COMMON_CLK_MT6768_MIPISYS
+	tristate "Clock driver for MediaTek MT6768 mipisys"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 mipisys clocks.
+
+config COMMON_CLK_MT6768_VDECSYS
+	tristate "Clock driver for MediaTek MT6768 vdecsys"
+	depends on COMMON_CLK_MT6768
+	default COMMON_CLK_MT6768
+	help
+	  This driver supports MediaTek MT6768 vdecsys clocks.
+
 config COMMON_CLK_MT6779
 	tristate "Clock driver for MediaTek MT6779"
 	depends on (ARCH_MEDIATEK && ARM64) || COMPILE_TEST
