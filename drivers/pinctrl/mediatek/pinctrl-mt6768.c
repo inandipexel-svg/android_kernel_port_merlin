@@ -9,14 +9,6 @@
 #include "pinctrl-mtk-mt6768.h"
 #include "pinctrl-paris.h"
 
-#define PIN_FIELD_BASE(s_pin, e_pin, i_base, s_addr, x_addrs, s_bit, x_bits) \
-	PIN_FIELD_CALC(s_pin, e_pin, i_base, s_addr, x_addrs, s_bit, x_bits, \
-		       32, 0)
-
-#define PINS_FIELD_BASE(s_pin, e_pin, i_base, s_addr, x_addrs, s_bit, x_bits) \
-	PIN_FIELD_CALC(s_pin, e_pin, i_base, s_addr, x_addrs, s_bit, x_bits, \
-		       32, 1)
-
 static const struct mtk_pin_reg_calc mt6768_reg_cals[PINCTRL_PIN_REG_MAX] = {
 	[PINCTRL_PIN_REG_MODE] = MTK_RANGE(mt6768_pin_mode_range),
 	[PINCTRL_PIN_REG_DIR] = MTK_RANGE(mt6768_pin_dir_range),
