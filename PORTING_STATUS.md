@@ -19,8 +19,10 @@ The target branch's current `Makefile` reports Linux **6.6.141**. Its first pare
 2. The target does **not** currently contain Astralis' vendor `drivers/misc/mediatek` tree.
 3. The target's upstream `arch/arm64/boot/dts/mediatek` directory does not contain Merlin/MT6768 board files. Its Makefile has no Merlin DTB entry; no Merlin defconfig is present under `arch/arm64/configs`.
 4. The generic target MediaTek clock and pinctrl Makefiles do not list MT6768-specific implementations. Generic subsystem presence must not be mistaken for MT6768 hardware support.
-5. Astralis contains Merlin-specific board data in `arch/arm64/boot/dts/mediatek/merlin.dts` and `arch/arm64/boot/dts/mediatek/merlin/cust.dtsi`. The board overlay references Xiaomi/MTK nodes and peripherals including display, touch, NFC, fingerprint, charging, PMIC, GPIO and connectivity.
-6. The Android HALs are userspace components and are not kernel drivers. Their compatibility must be handled separately against the target Android vendor image and kernel UAPI; they must not be copied into the kernel tree as if they were drivers.
+5. Astralis contains Merlin-specific board data in `arch/arm64/boot/dts/mediatek/merlin.dts` and `arch/arm64/boot/dts/mediatek/merlin/cust.dtsi`. The SoC-level vendor description is in `arch/arm64/boot/dts/mediatek/mt6768.dts` (not a standalone `mt6768.dtsi`). The board overlay references Xiaomi/MTK nodes and peripherals including display, touch, NFC, fingerprint, charging, PMIC, GPIO and connectivity.
+6. The initial binding import added eight MT6768/PMIC definitions under `include/dt-bindings/{clock,pinctrl,mmc,memory,gce,soc,mfd}`. The MT6768 pin-function header uses the target tree's existing `mt65xx.h`; the GCE header dependency `mt6382-gce.h` was imported alongside it.
+7. Astralis' `mt6768.dts` also includes `dt-bindings/iio/mt635x-auxadc.h`, but that file was not found at the expected path in Astralis during this pass. Resolve its actual origin before trying to compile the imported DTS.
+8. The Android HALs are userspace components and are not kernel drivers. Their compatibility must be handled separately against the target Android vendor image and kernel UAPI; they must not be copied into the kernel tree as if they were drivers.
 
 ## Porting order
 
@@ -33,4 +35,4 @@ The target branch's current `Makefile` reports Linux **6.6.141**. Its first pare
 
 ## Safety of changes
 
-This is an inventory document only. No kernel source files, DTS, Kconfig, Makefiles or drivers have been changed by this audit. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
+Initial changes are limited to this audit document and eight DT-binding headers copied from Astralis `main`. No DTS, Kconfig, Makefiles or drivers have been ported yet. Do not claim the device port is bootable until a target-specific kernel has compiled and been tested on Merlin.
