@@ -6,6 +6,8 @@
 #include <linux/build_bug.h>
 
 #define MMSYS_RST_NR(bank, bit) (((bank) * 32) + (bit))
+/* MT6768 MMSYS uses the single CCORR component (no instance suffix). */
+#define DDP_COMPONENT_CCORR0 DDP_COMPONENT_CCORR
 #define MMSYS_ROUTE(from, fsid, to, tsid, reg_addr, reg_mask, selection) \
 	{ DDP_COMPONENT_##from##fsid, DDP_COMPONENT_##to##tsid, reg_addr, reg_mask, \
 	  (BUILD_BUG_ON_ZERO((reg_mask) == 0) + \
